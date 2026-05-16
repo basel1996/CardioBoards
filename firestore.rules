@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // User Metric validation
+    function isValidUserMetric(data) {
+      return data.keys().hasAll(['casesGenerated', 'userId'])
+             && data.keys().size() <= 3
+             && data.casesGenerated is number
+             && data.userId is string && data.userId.size() <= 128
+             && data.userId == request.auth.uid
+             && (!('generatedBySubspecialty' in data) || data.generatedBySubspecialty is map);
+    }
+
+    // Evaluation validation
+    function isValidEvaluation(data) {
+      return data.keys().hasAll(['date', 'subspecialty', 'score', 'userId'])
+             && data.keys().size() == 4
+             && data.date is string && data.date.size() <= 100
+             && data.subspecialty is string && data.subspecialty.size() <= 100
+             && data.score is number
+             && data.userId is string && data.userId.size() <= 128
+             && data.userId == request.auth.uid;
+    }
+
+    // Saved Case validation
+    function isValidSavedCase(data) {
+      return data.keys().hasAll(['id', 'date', 'caseText', 'userPlan', 'evaluation', 'subspecialty', 'userId'])
+             && data.keys().size() <= 8
+             && data.id is string && data.id.size() <= 128
+             && data.date is string && data.date.size() <= 100
+             && data.caseText is string && data.caseText.size() <= 50000
+             && data.userPlan is string && data.userPlan.size() <= 50000
+             && data.evaluation is string && data.evaluation.size() <= 50000
+             && data.subspecialty is string && data.subspecialty.size() <= 100
+             && (!('evalConfidence' in data) || (data.evalConfidence is number || data.evalConfidence == null))
+             && data.userId is string && data.userId.size() <= 128
+             && data.userId == request.auth.uid;
+    }
+
+    // Case Cache validation
+    function isValidCaseCache(data) {
+      return data.keys().hasAll(['date', 'text', 'subspecialty', 'userId'])
+             && data.keys().size() == 4
+             && data.date is string && data.date.size() <= 100
+             && data.text is string && data.text.size() <= 50000
+             && data.subspecialty is string && data.subspecialty.size() <= 100
+             && data.userId is string && data.userId.size() <= 128
+             && data.userId == request.auth.uid;
+    }
+
+    // User validation
+    function isValidUser(data) {
+      return data.keys().hasAll(['lastLogin'])
+             && data.keys().size() <= 4
+             && data.lastLogin is string && data.lastLogin.size() <= 100
+             && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 256))
+             && (!('displayName' in data) || data.displayName == null || (data.displayName is string && data.displayName.size() <= 256))
+             && (!('photoURL' in data) || data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 1000));
+    }
+
+    // Error Ledger Item validation
+    function isValidErrorLedgerItem(data) {
+      return data.keys().hasAll(['id', 'concept', 'dateAdded', 'nextReviewDate', 'interval', 'easeFactor', 'repetition', 'userId'])
+             && data.keys().size() == 8
+             && data.id is string && data.id.size() <= 128
+             && data.concept is string && data.concept.size() <= 500
+             && data.dateAdded is string && data.dateAdded.size() <= 100
+             && data.nextReviewDate is number
+             && data.interval is number
+             && data.easeFactor is number
+             && data.repetition is number
+             && data.userId is string && data.userId.size() <= 128
+             && data.userId == request.auth.uid;
+    }
+
+    // Flashcard validation
+    function isValidFlashcard(data) {
+      return data.keys().hasAll(['id', 'front', 'back', 'subject', 'nextReviewDate', 'interval', 'easeFactor', 'repetition', 'userId'])
+             && data.keys().size() == 9
+             && data.id is string && data.id.size() <= 128
+             && data.front is string && data.front.size() <= 50000
+             && data.back is string && data.back.size() <= 50000
+             && data.subject is string && data.subject.size() <= 100
+             && data.nextReviewDate is number
+             && data.interval is number
+             && data.easeFactor is number
+             && data.repetition is number
+             && data.userId is string && data.userId.size() <= 128
+             && data.userId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      // Allow create, update for the user document itself
+      allow create, update: if isSignedIn() && userId == request.auth.uid && isValidUser(incoming());
+
+      // Base access for user's own data
+      // Allow read/write to any document under /users/{userId}/
+      match /{allPaths=**} {
+        allow read: if isSignedIn() && userId == request.auth.uid;
+        allow delete: if isSignedIn() && userId == request.auth.uid;
+      }
+
+      // Hardened write rules for specific collections
+      match /metrics/{metricId} {
+        allow create, update: if isSignedIn() && userId == request.auth.uid && isValidUserMetric(incoming());
+      }
+      match /evaluations/{evaluationId} {
+        allow create, update: if isSignedIn() && userId == request.auth.uid && isValidEvaluation(incoming());
+      }
+      match /savedCases/{savedCaseId} {
+        allow create, update: if isSignedIn() && userId == request.auth.uid && isValidSavedCase(incoming());
+      }
+      match /casesCache/{caseCacheId} {
+        allow create, update: if isSignedIn() && userId == request.auth.uid && isValidCaseCache(incoming());
+      }
+      match /errorLedger/{errorLedgerId} {
+        allow create, update: if isSignedIn() && userId == request.auth.uid && isValidErrorLedgerItem(incoming());
+      }
+      match /flashcards/{flashcardId} {
+        allow create, update: if isSignedIn() && userId == request.auth.uid && isValidFlashcard(incoming());
+      }
+    }
+  }
+}

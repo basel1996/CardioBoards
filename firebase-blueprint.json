@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User login information and metadata",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "lastLogin": { "type": "string" }
+      },
+      "required": ["lastLogin"]
+    },
+    "UserMetric": {
+      "title": "User Metrics",
+      "description": "Global statistics for a user.",
+      "type": "object",
+      "properties": {
+        "casesGenerated": { "type": "number", "description": "Total cases generated" },
+        "generatedBySubspecialty": { "type": "map", "description": "Cases generated per subspecialty" },
+        "userId": { "type": "string" }
+      },
+      "required": ["casesGenerated", "userId"]
+    },
+    "Evaluation": {
+      "title": "Evaluation Record",
+      "description": "A past evaluation record.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "subspecialty": { "type": "string" },
+        "score": { "type": "number" },
+        "userId": { "type": "string" }
+      },
+      "required": ["date", "subspecialty", "score", "userId"]
+    },
+    "SavedCase": {
+      "title": "Saved Case",
+      "description": "A fully saved case with plan and evaluation.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "caseText": { "type": "string" },
+        "userPlan": { "type": "string" },
+        "evaluation": { "type": "string" },
+        "subspecialty": { "type": "string" },
+        "evalConfidence": { "type": "number" },
+        "userId": { "type": "string" }
+      },
+      "required": ["date", "caseText", "userPlan", "evaluation", "subspecialty", "userId"]
+    },
+    "CaseCache": {
+      "title": "Case Cache",
+      "description": "Cached case prompt text.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "text": { "type": "string" },
+        "subspecialty": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["date", "text", "subspecialty", "userId"]
+    },
+    "ErrorLedgerItem": {
+      "title": "Error Ledger Item",
+      "description": "Tracks spaced repetition data for errors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "concept": { "type": "string" },
+        "lastReviewed": { "type": "number" },
+        "nextReview": { "type": "number" },
+        "interval": { "type": "number" },
+        "easeFactor": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "concept", "lastReviewed", "nextReview", "interval", "easeFactor", "reviewCount", "userId"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile information"
+    },
+    "users/{userId}/metrics/{metricId}": {
+      "schema": { "$ref": "#/entities/UserMetric" },
+      "description": "User statistics"
+    },
+    "users/{userId}/evaluations/{evaluationId}": {
+      "schema": { "$ref": "#/entities/Evaluation" },
+      "description": "User evaluation history"
+    },
+    "users/{userId}/savedCases/{savedCaseId}": {
+      "schema": { "$ref": "#/entities/SavedCase" },
+      "description": "User saved cases"
+    },
+    "users/{userId}/casesCache/{caseCacheId}": {
+      "schema": { "$ref": "#/entities/CaseCache" },
+      "description": "User cases cache"
+    },
+    "users/{userId}/errorLedger/{errorLedgerId}": {
+      "schema": { "$ref": "#/entities/ErrorLedgerItem" },
+      "description": "User error ledger"
+    }
+  }
+}

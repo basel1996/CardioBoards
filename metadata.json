@@ -1,0 +1,8 @@
+{
+  "name": "CardioBoards Prep",
+  "description": "An interactive cardiology exam simulator for senior residents, generating complex clinical scenarios and evaluating management plans against ESC/AHA guidelines using Gemini API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
